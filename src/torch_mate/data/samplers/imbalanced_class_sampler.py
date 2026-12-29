@@ -21,11 +21,14 @@ class ImbalancedClassSampler(WeightedRandomSampler):
             replacement (bool, optional): Whether to sample classes with replacement. Defaults to True.
         """
 
-        labels = torch.tensor([label for _, label in tqdm(dataset, desc="Extracting labels for balanced sampling")])
+        # Importing data.utils at module level would import the samplers again via FewShot.
+        from torch_mate.data.utils.get_class_counts import get_class_counts
 
-        class_count = torch.bincount(labels.squeeze())
-        class_weighting = 1. / class_count
-        sample_weights = class_weighting[labels]
+        labels = []
+        class_counts = get_class_counts(
+            tqdm(dataset, desc="Extracting labels for balanced sampling"), labels_out=labels
+        )
+        sample_weights = 1. / torch.tensor([class_counts[label] for label in labels])
 
         if length is None:
             length = len(dataset)
